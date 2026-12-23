@@ -245,6 +245,7 @@
     autoClock: 0,
     started: false,
     spaceScale: 1,
+    pendingSpaceScale: 1,
     over: false,
     flash: 0,
     revives: 0,        // 本局还剩几枚复活币（重开清零）
@@ -746,14 +747,17 @@
   }
 
   function paintSpaceControl() {
-    const locked = state.started;
-    if (spaceSizeEl) spaceSizeEl.disabled = locked;
-    if (spaceControl) spaceControl.classList.toggle('is-locked', locked);
+    if (spaceSizeEl) spaceSizeEl.disabled = false;
+    if (spaceControl) spaceControl.classList.toggle('is-locked', false);
   }
 
-  function setSpaceScale(value) {
-    if (state.started) return;
+  function setSpaceScale(value, applyNow = false) {
     const nextScale = clamp(Number(value) || 1, 1, 30);
+    state.pendingSpaceScale = nextScale;
+    if (state.started && !applyNow) {
+      if (spaceSizeValueEl) spaceSizeValueEl.textContent = `${nextScale}×（重开生效）`;
+      return;
+    }
     const oldW = W;
     const oldH = H;
     W = BASE_W * nextScale;
@@ -761,6 +765,7 @@
     DROP_Y = BASE_DROP_Y * nextScale;
     DANGER_Y = BASE_DANGER_Y * nextScale;
     state.spaceScale = nextScale;
+    state.pendingSpaceScale = nextScale;
     state.aimX = W / 2;
     if (oldW !== W || oldH !== H) {
       for (const b of state.balls) {
@@ -879,6 +884,7 @@
     state.revives--;
     state.over = false;
     state.started = false;
+    if (state.pendingSpaceScale !== state.spaceScale) setSpaceScale(state.pendingSpaceScale, true);
     state.danger = false;
     state.ready = true;
     state.cooldown = 0;
@@ -1491,7 +1497,7 @@
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
 
-    setSpaceScale(spaceSizeEl ? spaceSizeEl.value : 1);
+    setSpaceScale(spaceSizeEl ? spaceSizeEl.value : 1, true);
     paintSoundBtn();
 
     /* 越线那一屏的两个按钮 */
