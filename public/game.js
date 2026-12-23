@@ -1103,8 +1103,7 @@
       ctx.globalAlpha = 0.16;
       ctx.fillStyle = '#7a4a1e';
       ctx.beginPath();
-      const visualScale = 1;
-      ctx.ellipse(b.x, H - WALL - 1, b.r * 0.86 * visualScale, Math.max(3, b.r * 0.17 * visualScale), 0, 0, Math.PI * 2);
+      ctx.ellipse(b.x, H - WALL - 1, b.r * 0.86, Math.max(3, b.r * 0.17), 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
