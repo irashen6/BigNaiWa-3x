@@ -84,6 +84,8 @@
 
   const BEST_KEY = 'danaiwa.best.v1';
   const MUTE_KEY = 'danaiwa.mute.v1';
+  const AUTO_INTERVAL = 0.62;  // 自动模式每次投放的最短间隔
+  const AUTO_MODES = ['off', 'dumb', 'smart'];
 
   /* ---------------------------------------------------------
    *  DOM
@@ -102,6 +104,7 @@
   const chainCtx    = chainCanvas.getContext('2d');
   const soundBtn   = document.getElementById('soundBtn');
   const resetBtn   = document.getElementById('resetBtn');
+  const autoBtn    = document.getElementById('autoBtn');
   const restartBtn = document.getElementById('restartBtn');
   const overlayEl     = document.getElementById('overlay');
   const revivePromptEl = document.getElementById('revivePrompt');
@@ -231,6 +234,8 @@
     ready: true,
     cooldown: 0,
     aimX: W / 2,
+    autoMode: 'off',
+    autoClock: 0,
     over: false,
     flash: 0,
     revives: 0,        // 本局还剩几枚复活币（重开清零）
@@ -660,6 +665,63 @@
   function moveAim(x) {
     const [lo, hi] = aimLimit(state.pending);
     state.aimX = clamp(x, lo, hi);
+  }
+
+  function smartAimX(tier) {
+    const [lo, hi] = aimLimit(tier);
+    const r = FRUITS[tier].r * shapeOf(tier).rb;
+    let bestX = (lo + hi) / 2;
+    let bestScore = -Infinity;
+    const samples = 25;
+
+    for (let i = 0; i < samples; i++) {
+      const x = lo + (hi - lo) * i / (samples - 1);
+      let score = 0;
+      for (const b of state.balls) {
+        if (b.dead) continue;
+        const dx = Math.abs(b.x - x);
+        const reach = r + b.r + 18;
+        if (b.tier === tier) {
+          if (dx < reach) score += 12000 - dx * 36;
+          else score -= Math.min(dx, 260) * 1.5;
+        }
+        if (dx < r + b.r * 1.5) score -= (r + b.r * 1.5 - dx) * 2.2;
+        if (b.y - b.r < DANGER_Y + 80) score -= Math.max(0, 320 - dx) * 1.5;
+      }
+      score -= Math.abs(x - W / 2) * 0.015;
+      if (score > bestScore) { bestScore = score; bestX = x; }
+    }
+    return bestX;
+  }
+
+  function autoAimX() {
+    return state.autoMode === 'smart' ? smartAimX(state.pending) : (aimLimit(state.pending)[0] + aimLimit(state.pending)[1]) / 2;
+  }
+
+  function setAutoMode(mode) {
+    state.autoMode = AUTO_MODES.includes(mode) ? mode : 'off';
+    state.autoClock = 0;
+    if (!autoBtn) return;
+    const labels = { off: '自动：关', dumb: '自动：定点', smart: '自动：智能' };
+    autoBtn.querySelector('.lbl').textContent = labels[state.autoMode];
+    autoBtn.setAttribute('aria-pressed', String(state.autoMode !== 'off'));
+    autoBtn.classList.toggle('auto-smart', state.autoMode === 'smart');
+    autoBtn.title = state.autoMode === 'off' ? '开启自动模式' : '点击切换模式，切到关闭即可中断';
+  }
+
+  function cycleAutoMode() {
+    const index = AUTO_MODES.indexOf(state.autoMode);
+    setAutoMode(AUTO_MODES[(index + 1) % AUTO_MODES.length]);
+  }
+
+  function updateAuto(dt) {
+    if (state.autoMode === 'off' || state.over) return;
+    state.autoClock += dt;
+    if (state.ready && state.autoClock >= AUTO_INTERVAL) {
+      state.autoClock = 0;
+      moveAim(autoAimX());
+      tryDrop();
+    }
   }
 
   function tryDrop() {
@@ -1171,6 +1233,8 @@
       if (state.cooldown <= 0) state.ready = true;
     }
 
+    updateAuto(dt);
+
     /* 物理：子步细分，保证小水果不被穿透 */
     const sub = dt / SUBSTEPS;
     for (let s = 0; s < SUBSTEPS; s++) stepPhysics(sub);
@@ -1268,6 +1332,12 @@
     } else if (e.code === 'KeyR') {
       reset();
       e.preventDefault();
+    } else if (e.code === 'KeyM') {
+      cycleAutoMode();
+      e.preventDefault();
+    } else if (e.code === 'Escape' && state.autoMode !== 'off') {
+      setAutoMode('off');
+      e.preventDefault();
     }
   });
 
@@ -1289,6 +1359,7 @@
 
   resetBtn.addEventListener('click', reset);
   restartBtn.addEventListener('click', reset);
+  if (autoBtn) autoBtn.addEventListener('click', cycleAutoMode);
 
   /* ---------------------------------------------------------
    *  素材加载
@@ -1385,7 +1456,7 @@
   }
 
   /* 调试句柄（控制台可用）：__DNW__.state / .reset() / .drop() / .FRUITS / .render() */
-  window.__DNW__ = { state, reset, revive, settle, gameOver, tryDrop, stepPhysics, update, FRUITS,
+  window.__DNW__ = { state, reset, revive, settle, gameOver, tryDrop, setAutoMode, cycleAutoMode, stepPhysics, update, FRUITS,
                      render, resizeCanvas, shapeOf, makeBall, paintRevives, addScore,
                      MAX_BONUS, REVIVE_STEP,
                      blurReady: () => !!blurImg };

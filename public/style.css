@@ -918,3 +918,21 @@ body {
   .stage { height: 92vh; }
   .chain-box { display: none; }
 }
+
+
+/* 自动模式按钮 */
+.auto-btn[aria-pressed="true"] {
+  background: #fff0c7;
+  color: #946119;
+  box-shadow: 0 0 0 2px rgba(239, 177, 75, .25) inset;
+}
+.auto-btn.auto-smart[aria-pressed="true"] {
+  background: #dff6e7;
+  color: #287449;
+  box-shadow: 0 0 0 2px rgba(66, 170, 106, .25) inset;
+}
+@media (max-width: 860px) {
+  #autoBtn { min-width: 46px; padding: 0 10px; font-size: 17px; }
+  #autoBtn .lbl { display: none; }
+  #autoBtn .ico { margin-right: 0; }
+}
