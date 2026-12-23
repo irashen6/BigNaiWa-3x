@@ -682,23 +682,35 @@
     const r = FRUITS[tier].r * shapeOf(tier).rb;
     let bestX = (lo + hi) / 2;
     let bestScore = -Infinity;
-    const samples = 25;
+    const samples = 29;
 
     for (let i = 0; i < samples; i++) {
       const x = lo + (hi - lo) * i / (samples - 1);
-      let score = 0;
+      let same = 0;
+      let crowd = 0;
+      let danger = 0;
+      let support = 0;
+      let height = 0;
+      let left = 0;
+      let right = 0;
       for (const b of state.balls) {
         if (b.dead) continue;
         const dx = Math.abs(b.x - x);
-        const reach = r + b.r + 18;
+        const reach = r + b.r + 30;
         if (b.tier === tier) {
-          if (dx < reach) score += 12000 - dx * 36;
-          else score -= Math.min(dx, 260) * 1.5;
+          same += dx < reach ? 220 * (1 - dx / reach) : -Math.min(dx, 600) / 600;
         }
-        if (dx < r + b.r * 1.5) score -= (r + b.r * 1.5 - dx) * 2.2;
-        if (b.y - b.r < DANGER_Y + 80) score -= Math.max(0, 320 - dx) * 1.5;
+        const crowdReach = r + b.r * 1.5;
+        if (dx < crowdReach) crowd += (crowdReach - dx) / crowdReach;
+        if (b.y - b.r < DANGER_Y + 180) danger += Math.max(0, 1 - dx / 500);
+        if (dx < reach + 40) support += 1;
+        height += Math.max(0, (H - b.y) / H) * Math.max(0, 1 - dx / 600);
+        if (b.x < W / 2) left++; else right++;
       }
-      score -= Math.abs(x - W / 2) * 0.015;
+      const edge = Math.abs(x - W / 2) / (W / 2);
+      const imbalance = (left - right) / Math.max(1, state.balls.length);
+      const balance = -imbalance * (x < W / 2 ? 1 : -1);
+      const score = same - crowd * 18 - height * 0.6 - danger * 8 - support * 4 - edge + balance * 3;
       if (score > bestScore) { bestScore = score; bestX = x; }
     }
     return bestX;
