@@ -1089,6 +1089,12 @@
     ctx.restore();
   }
 
+  function renderRadius(radius) {
+    // 空间越大物体越小，但保留最小屏幕尺寸，避免变成不可见的 1px。
+    const minLogicalRadius = 3 / Math.max(view.scale, 0.001);
+    return Math.max(radius, minLogicalRadius);
+  }
+
   function drawBalls() {
     const now = performance.now();
     const balls = state.balls;
@@ -1103,7 +1109,8 @@
       ctx.globalAlpha = 0.16;
       ctx.fillStyle = '#7a4a1e';
       ctx.beginPath();
-      ctx.ellipse(b.x, H - WALL - 1, b.r * 0.86, Math.max(3, b.r * 0.17), 0, 0, Math.PI * 2);
+      const vr = renderRadius(b.r);
+      ctx.ellipse(b.x, H - WALL - 1, vr * 0.86, Math.max(3, vr * 0.17), 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -1114,14 +1121,14 @@
         else b.popAt = 0;
       }
       const shape = b.sq > 0.004 ? { a: b.sqA, k: b.sq } : null;
-      drawFruit(ctx, b.x, b.y, b.r, b.tier, b.angle, scale, shape);
+      drawFruit(ctx, b.x, b.y, renderRadius(b.r), b.tier, b.angle, scale, shape);
     }
   }
 
   function drawAim() {
     if (state.over) return;
     const tier = state.pending;
-    const r = FRUITS[tier].r;
+    const r = renderRadius(FRUITS[tier].r);
     const [lo, hi] = aimLimit(tier);
     const x = clamp(state.aimX, lo, hi);
     const bob = Math.sin(performance.now() / 320) * 2.5;
@@ -1201,7 +1208,7 @@
   function drawTopPreview() {
     /* 棋盘右上角永远显示「下一个」——当前那颗在准星位置上画着，别搞混 */
     const tier = state.next;
-    const r = 15;
+    const r = renderRadius(15);
     const x = W - WALL - 30;
     const y = 32;
 
@@ -1227,7 +1234,8 @@
     const r = FRUITS[tier].r;
     const k = (Math.min(w, h) * 0.42) / r;
     const spaceObjectScale = 1 / state.spaceScale;
-    drawFruit(nextCtx, w / 2, h / 2, r * k * spaceObjectScale, tier, 0, 1);
+    const previewRadius = Math.max(10, r * k * spaceObjectScale);
+    drawFruit(nextCtx, w / 2, h / 2, previewRadius, tier, 0, 1);
   }
 
   /* 面板中的“合成表” */
@@ -1238,7 +1246,7 @@
     chainCtx.clearRect(0, 0, cw, ch);
 
     const slot = cw / FRUITS.length;
-    const r = slot * 0.36 / state.spaceScale;
+    const r = Math.max(4, slot * 0.36 / state.spaceScale);
     const cy = ch * 0.5;
 
     for (let i = 0; i < FRUITS.length; i++) {
