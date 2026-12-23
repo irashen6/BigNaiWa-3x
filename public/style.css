@@ -642,7 +642,7 @@ body {
    ============================================================ */
 
 @media (max-width: 860px) {
-  :root { --topbar: 68px; }   /* 顶部信息条 + 间隙的大致占高 */
+  :root { --topbar: 104px; }   /* 顶部信息条 + 间隙的大致占高 */
 
   body {
     padding: calc(8px + var(--safe-t)) calc(8px + var(--safe-r))
@@ -655,12 +655,18 @@ body {
     justify-content: flex-start;   /* 信息条钉在顶上 */
     gap: 8px;
     width: 100%;
+    min-width: 0;
     height: 100%;
     max-height: none;
   }
 
   /* 面板是 DOM 里靠后的，用 order 提到棋盘上面 */
-  .panel { order: -1; }
+  .panel {
+    order: -1;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
 
   /* 棋盘：高度取「剩余可用高度」与「96vw 按比例换算的高度」中较小的一个，
      宽度由 aspect-ratio 反推，保证不拉伸、不溢出；
@@ -718,7 +724,8 @@ body {
   }
 
   .actions {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: 0;
     display: flex;
     gap: 6px;
   }
