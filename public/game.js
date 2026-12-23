@@ -18,8 +18,10 @@
   let W = BASE_W;             // 当前逻辑宽度
   let H = BASE_H;             // 当前逻辑高度
   const WALL = 30;           // 左右墙厚
-  const DROP_Y = 222;         // 待投放水果的高度
-  const DANGER_Y = 426;      // 警戒线
+  const BASE_DROP_Y = 222;
+  const BASE_DANGER_Y = 426;
+  let DROP_Y = BASE_DROP_Y;  // 随空间大小同步的投放高度
+  let DANGER_Y = BASE_DANGER_Y; // 随空间大小同步的警戒线
 
   const GRAVITY   = 15000;    // px/s²
   const SUBSTEPS  = 3;       // 每帧物理子步
@@ -756,6 +758,8 @@
     const oldH = H;
     W = BASE_W * nextScale;
     H = BASE_H * nextScale;
+    DROP_Y = BASE_DROP_Y * nextScale;
+    DANGER_Y = BASE_DANGER_Y * nextScale;
     state.spaceScale = nextScale;
     state.aimX = W / 2;
     if (oldW !== W || oldH !== H) {
