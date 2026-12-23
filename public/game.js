@@ -1103,8 +1103,7 @@
       ctx.globalAlpha = 0.16;
       ctx.fillStyle = '#7a4a1e';
       ctx.beginPath();
-      const visualScale = Math.max(1, Math.sqrt(state.spaceScale));
-      ctx.ellipse(b.x, H - WALL - 1, b.r * 0.86 * visualScale, Math.max(3, b.r * 0.17 * visualScale), 0, 0, Math.PI * 2);
+      ctx.ellipse(b.x, H - WALL - 1, b.r * 0.86, Math.max(3, b.r * 0.17), 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -1115,14 +1114,14 @@
         else b.popAt = 0;
       }
       const shape = b.sq > 0.004 ? { a: b.sqA, k: b.sq } : null;
-      drawFruit(ctx, b.x, b.y, b.r * Math.max(1, Math.sqrt(state.spaceScale)), b.tier, b.angle, scale, shape);
+      drawFruit(ctx, b.x, b.y, b.r, b.tier, b.angle, scale, shape);
     }
   }
 
   function drawAim() {
     if (state.over) return;
     const tier = state.pending;
-    const r = FRUITS[tier].r * Math.max(1, Math.sqrt(state.spaceScale));
+    const r = FRUITS[tier].r;
     const [lo, hi] = aimLimit(tier);
     const x = clamp(state.aimX, lo, hi);
     const bob = Math.sin(performance.now() / 320) * 2.5;
@@ -1202,10 +1201,9 @@
   function drawTopPreview() {
     /* 棋盘右上角永远显示「下一个」——当前那颗在准星位置上画着，别搞混 */
     const tier = state.next;
-    const previewScale = Math.max(1, Math.sqrt(state.spaceScale));
-    const r = 15 * previewScale;
-    const x = W - WALL - 30 * previewScale;
-    const y = 32 * previewScale;
+    const r = 15;
+    const x = W - WALL - 30;
+    const y = 32;
 
     ctx.save();
     ctx.globalAlpha = 0.9;
