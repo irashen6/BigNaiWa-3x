@@ -104,6 +104,7 @@
   const finalBestEl  = document.getElementById('finalBest');
   const nextCanvas = document.getElementById('next');
   const nextCtx    = nextCanvas.getContext('2d');
+  const nextSelect = document.getElementById('nextSelect');
   const chainCanvas = document.getElementById('chain');
   const chainCtx    = chainCanvas.getContext('2d');
   const soundBtn   = document.getElementById('soundBtn');
@@ -246,6 +247,7 @@
     started: false,
     spaceScale: 1,
     pendingSpaceScale: 1,
+    nextChoice: -1,
     over: false,
     flash: 0,
     revives: 0,        // 本局还剩几枚复活币（重开清零）
@@ -807,7 +809,7 @@
     state.ready = false;
     state.cooldown = DROP_MS / 1000;
     state.pending = state.next;
-    state.next = pickSpawnTier(state.pending);   // 和当前这颗不一样
+    state.next = state.nextChoice >= 0 ? state.nextChoice : pickSpawnTier(state.pending);
     Sound.drop();
     drawNext();
     if (state.balls.length > 90) state.balls = state.balls.filter(b => !b.dead);
@@ -923,8 +925,8 @@
     state.revives = 0;        // 复活币只在本局有效，重开清零
     state.reviveGiven = 0;
     state.freeze = 0;
-    state.pending = pickSpawnTier();
-    state.next = pickSpawnTier(state.pending);
+    state.pending = state.nextChoice >= 0 ? state.nextChoice : pickSpawnTier();
+    state.next = state.nextChoice >= 0 ? state.nextChoice : pickSpawnTier(state.pending);
     if (overlayEl) overlayEl.classList.remove('show');
     if (revivePromptEl) revivePromptEl.hidden = true;
     if (overPanelEl) overPanelEl.hidden = false;
@@ -1443,6 +1445,12 @@
   restartBtn.addEventListener('click', reset);
   if (spaceSizeEl) spaceSizeEl.addEventListener('input', (e) => setSpaceScale(e.target.value));
   if (autoBtn) autoBtn.addEventListener('click', cycleAutoMode);
+  if (nextSelect) nextSelect.addEventListener('change', (e) => {
+    state.nextChoice = Number(e.target.value);
+    state.next = state.nextChoice >= 0 ? state.nextChoice : pickSpawnTier(state.pending);
+    drawNext();
+    render(0);
+  });
 
   /* ---------------------------------------------------------
    *  素材加载

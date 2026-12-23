@@ -332,6 +332,27 @@ body {
   margin: 2px auto 0;
 }
 
+.next-select-label {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  text-align: center;
+}
+
+#nextSelect {
+  display: block;
+  width: min(150px, 100%);
+  margin: 4px auto 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(176, 126, 74, .28);
+  border-radius: 9px;
+  background: #fffaf2;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
 #chain {
   display: block;
   width: 100%;
