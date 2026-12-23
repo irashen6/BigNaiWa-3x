@@ -236,6 +236,7 @@
     aimX: W / 2,
     autoMode: 'off',
     autoClock: 0,
+    autoWait: 0,
     over: false,
     flash: 0,
     revives: 0,        // 本局还剩几枚复活币（重开清零）
@@ -701,6 +702,7 @@
   function setAutoMode(mode) {
     state.autoMode = AUTO_MODES.includes(mode) ? mode : 'off';
     state.autoClock = 0;
+    state.autoWait = 0;
     if (!autoBtn) return;
     const labels = { off: '自动：关', dumb: '自动：定点', smart: '自动：智能' };
     autoBtn.querySelector('.lbl').textContent = labels[state.autoMode];
@@ -720,12 +722,15 @@
     if (!state.ready) return;
 
     if (state.autoMode === 'smart') {
-      // 智能模式按棋盘状态推进，不使用固定定时器。等当前投放物落稳后再决策。
+      // 智能模式按棋盘状态推进，不使用固定定时器。每次投放后随机等待 1.5~5 秒。
+      state.autoWait = Math.max(0, state.autoWait - dt);
+      if (state.autoWait > 0) return;
       const falling = state.balls.some((b) => !b.dead && !b.landed);
       if (falling) return;
       state.autoClock = 0;
       moveAim(autoAimX());
       tryDrop();
+      state.autoWait = 1.5 + Math.random() * 3.5;
       return;
     }
 
