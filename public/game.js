@@ -84,7 +84,8 @@
 
   const BEST_KEY = 'danaiwa.best.v1';
   const MUTE_KEY = 'danaiwa.mute.v1';
-  const AUTO_INTERVAL = 0.62;  // 自动模式每次投放的最短间隔
+  const AUTO_INTERVAL_DUMB = 0.62;
+  const AUTO_INTERVAL_SMART = 1.25;  // 智能模式放慢投放，留出判断时间
   const AUTO_MODES = ['off', 'dumb', 'smart'];
 
   /* ---------------------------------------------------------
@@ -717,7 +718,8 @@
   function updateAuto(dt) {
     if (state.autoMode === 'off' || state.over) return;
     state.autoClock += dt;
-    if (state.ready && state.autoClock >= AUTO_INTERVAL) {
+    const interval = state.autoMode === 'smart' ? AUTO_INTERVAL_SMART : AUTO_INTERVAL_DUMB;
+    if (state.ready && state.autoClock >= interval) {
       state.autoClock = 0;
       moveAim(autoAimX());
       tryDrop();
