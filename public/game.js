@@ -1447,7 +1447,13 @@
   if (autoBtn) autoBtn.addEventListener('click', cycleAutoMode);
   if (nextSelect) nextSelect.addEventListener('change', (e) => {
     state.nextChoice = Number(e.target.value);
-    state.next = state.nextChoice >= 0 ? state.nextChoice : pickSpawnTier(state.pending);
+    if (state.nextChoice >= 0) {
+      state.pending = state.nextChoice;
+      state.next = state.nextChoice;
+    } else {
+      state.pending = pickSpawnTier();
+      state.next = pickSpawnTier(state.pending);
+    }
     drawNext();
     render(0);
   });
