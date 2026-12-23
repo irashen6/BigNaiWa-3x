@@ -702,7 +702,7 @@
   }
 
   function autoAimX() {
-    return state.autoMode === 'smart' ? smartAimX(state.pending) : (aimLimit(state.pending)[0] + aimLimit(state.pending)[1]) / 2;
+    return state.autoMode === 'smart' ? smartAimX(state.pending) : state.aimX;
   }
 
   function setAutoMode(mode) {
@@ -738,7 +738,7 @@
 
     if (state.autoClock >= AUTO_INTERVAL_DUMB) {
       state.autoClock = 0;
-      moveAim(autoAimX());
+      // 定点模式只自动投放，横向位置始终跟随用户鼠标或触屏瞄准。
       tryDrop();
     }
   }
@@ -1403,7 +1403,6 @@
   soundBtn.addEventListener('click', () => {
     Sound.muted = !Sound.muted;
     localStorage.setItem(MUTE_KEY, Sound.muted ? '1' : '0');
-    setSpaceScale(spaceSizeEl ? spaceSizeEl.value : 1);
     paintSoundBtn();
     if (!Sound.muted) Sound.merge(1);
   });
