@@ -13,8 +13,10 @@
    *  常量
    * ------------------------------------------------------- */
 
-  const W = 1260;             // 逻辑宽度
-  const H = 2100;             // 逻辑高度
+  const BASE_W = 1260;
+  const BASE_H = 2100;
+  let W = BASE_W;             // 当前逻辑宽度
+  let H = BASE_H;             // 当前逻辑高度
   const WALL = 30;           // 左右墙厚
   const DROP_Y = 222;         // 待投放水果的高度
   const DANGER_Y = 426;      // 警戒线
@@ -105,6 +107,9 @@
   const soundBtn   = document.getElementById('soundBtn');
   const resetBtn   = document.getElementById('resetBtn');
   const autoBtn    = document.getElementById('autoBtn');
+  const spaceControl = document.getElementById('spaceControl');
+  const spaceSizeEl = document.getElementById('spaceSize');
+  const spaceSizeValueEl = document.getElementById('spaceSizeValue');
   const restartBtn = document.getElementById('restartBtn');
   const overlayEl     = document.getElementById('overlay');
   const revivePromptEl = document.getElementById('revivePrompt');
@@ -236,6 +241,8 @@
     aimX: W / 2,
     autoMode: 'off',
     autoClock: 0,
+    started: false,
+    spaceScale: 1,
     over: false,
     flash: 0,
     revives: 0,        // 本局还剩几枚复活币（重开清零）
@@ -736,8 +743,38 @@
     }
   }
 
+  function paintSpaceControl() {
+    const locked = state.started;
+    if (spaceSizeEl) spaceSizeEl.disabled = locked;
+    if (spaceControl) spaceControl.classList.toggle('is-locked', locked);
+  }
+
+  function setSpaceScale(value) {
+    if (state.started) return;
+    const nextScale = clamp(Number(value) || 1, 1, 30);
+    const oldW = W;
+    const oldH = H;
+    W = BASE_W * nextScale;
+    H = BASE_H * nextScale;
+    state.spaceScale = nextScale;
+    state.aimX = W / 2;
+    if (oldW !== W || oldH !== H) {
+      for (const b of state.balls) {
+        b.x *= W / oldW;
+        b.y *= H / oldH;
+        b.vx *= W / oldW;
+        b.vy *= H / oldH;
+      }
+    }
+    if (spaceSizeEl) spaceSizeEl.value = String(nextScale);
+    if (spaceSizeValueEl) spaceSizeValueEl.textContent = `${nextScale}×`;
+    paintSpaceControl();
+  }
+
   function tryDrop() {
     if (state.over || !state.ready) return;
+    state.started = true;
+    paintSpaceControl();
     const tier = state.pending;
     const [lo, hi] = aimLimit(tier);
     const x = clamp(state.aimX, lo, hi);
@@ -837,6 +874,7 @@
 
     state.revives--;
     state.over = false;
+    state.started = false;
     state.danger = false;
     state.ready = true;
     state.cooldown = 0;
@@ -1365,12 +1403,14 @@
   soundBtn.addEventListener('click', () => {
     Sound.muted = !Sound.muted;
     localStorage.setItem(MUTE_KEY, Sound.muted ? '1' : '0');
+    setSpaceScale(spaceSizeEl ? spaceSizeEl.value : 1);
     paintSoundBtn();
     if (!Sound.muted) Sound.merge(1);
   });
 
   resetBtn.addEventListener('click', reset);
   restartBtn.addEventListener('click', reset);
+  if (spaceSizeEl) spaceSizeEl.addEventListener('input', (e) => setSpaceScale(e.target.value));
   if (autoBtn) autoBtn.addEventListener('click', cycleAutoMode);
 
   /* ---------------------------------------------------------
@@ -1448,6 +1488,7 @@
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
 
+    setSpaceScale(spaceSizeEl ? spaceSizeEl.value : 1);
     paintSoundBtn();
 
     /* 越线那一屏的两个按钮 */
@@ -1468,7 +1509,7 @@
   }
 
   /* 调试句柄（控制台可用）：__DNW__.state / .reset() / .drop() / .FRUITS / .render() */
-  window.__DNW__ = { state, reset, revive, settle, gameOver, tryDrop, setAutoMode, cycleAutoMode, stepPhysics, update, FRUITS,
+  window.__DNW__ = { state, reset, revive, settle, gameOver, tryDrop, setAutoMode, cycleAutoMode, setSpaceScale, stepPhysics, update, FRUITS,
                      render, resizeCanvas, shapeOf, makeBall, paintRevives, addScore,
                      MAX_BONUS, REVIVE_STEP,
                      blurReady: () => !!blurImg };
