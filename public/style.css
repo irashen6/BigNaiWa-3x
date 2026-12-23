@@ -743,11 +743,12 @@ body {
   #boardBtn .lbl,
   #soundBtn .lbl { display: none; }
 
-  #boardBtn, #soundBtn {
-    min-width: 46px;
-    padding: 0 10px;
+  #boardBtn, #soundBtn, #resetBtn, #autoBtn {
+    min-width: 40px;
+    padding: 0 8px;
     font-size: 17px;
   }
+  #resetBtn .lbl { display: none; }
 
   #boardBtn .ico, #soundBtn .ico { margin-right: 0; }
 
@@ -887,7 +888,7 @@ body {
 .space-control small { display: block; font-size: 10px; color: var(--ink-soft); text-align: center; }
 .space-control.is-locked { opacity: .55; }
 @media (max-width: 860px) {
-  .space-control { display: flex; align-items: center; gap: 8px; padding: 5px 8px; min-width: 120px; }
+  .space-control { display: flex; align-items: center; gap: 6px; padding: 5px 8px; min-width: 0; flex: 1 1 94px; }
   .space-control label { display: block; white-space: nowrap; }
   .space-control input { width: 94px; margin: 0; }
   .space-control small { display: none; }
