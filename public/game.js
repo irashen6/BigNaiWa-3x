@@ -84,8 +84,7 @@
 
   const BEST_KEY = 'danaiwa.best.v1';
   const MUTE_KEY = 'danaiwa.mute.v1';
-  const AUTO_INTERVAL_DUMB = 0.62;
-  const AUTO_INTERVAL_SMART = 1.25;  // 智能模式放慢投放，留出判断时间
+  const AUTO_INTERVAL_DUMB = 0.28;  // 定点模式快速连续投放
   const AUTO_MODES = ['off', 'dumb', 'smart'];
 
   /* ---------------------------------------------------------
@@ -718,8 +717,19 @@
   function updateAuto(dt) {
     if (state.autoMode === 'off' || state.over) return;
     state.autoClock += dt;
-    const interval = state.autoMode === 'smart' ? AUTO_INTERVAL_SMART : AUTO_INTERVAL_DUMB;
-    if (state.ready && state.autoClock >= interval) {
+    if (!state.ready) return;
+
+    if (state.autoMode === 'smart') {
+      // 智能模式按棋盘状态推进，不使用固定定时器。等当前投放物落稳后再决策。
+      const falling = state.balls.some((b) => !b.dead && !b.landed);
+      if (falling) return;
+      state.autoClock = 0;
+      moveAim(autoAimX());
+      tryDrop();
+      return;
+    }
+
+    if (state.autoClock >= AUTO_INTERVAL_DUMB) {
       state.autoClock = 0;
       moveAim(autoAimX());
       tryDrop();
