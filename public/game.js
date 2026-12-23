@@ -777,6 +777,7 @@
     }
     if (spaceSizeEl) spaceSizeEl.value = String(nextScale);
     if (spaceSizeValueEl) spaceSizeValueEl.textContent = `${nextScale}×`;
+    resizeCanvas();
     paintSpaceControl();
   }
 
