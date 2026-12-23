@@ -1228,7 +1228,8 @@
     const tier = state.next;
     const r = FRUITS[tier].r;
     const k = (Math.min(w, h) * 0.42) / r;
-    drawFruit(nextCtx, w / 2, h / 2, r * k, tier, 0, 1);
+    const spaceObjectScale = 1 / Math.sqrt(state.spaceScale);
+    drawFruit(nextCtx, w / 2, h / 2, r * k * spaceObjectScale, tier, 0, 1);
   }
 
   /* 面板中的“合成表” */
@@ -1239,7 +1240,7 @@
     chainCtx.clearRect(0, 0, cw, ch);
 
     const slot = cw / FRUITS.length;
-    const r = slot * 0.36;
+    const r = slot * 0.36 * (1 / Math.sqrt(state.spaceScale));
     const cy = ch * 0.5;
 
     for (let i = 0; i < FRUITS.length; i++) {
