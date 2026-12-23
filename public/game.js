@@ -19,7 +19,7 @@
   const DROP_Y = 222;         // 待投放水果的高度
   const DANGER_Y = 426;      // 警戒线
 
-  const GRAVITY   = 7800;    // px/s²
+  const GRAVITY   = 15000;    // px/s²
   const SUBSTEPS  = 3;       // 每帧物理子步
   const ITER      = 6;       // 每个子步的约束迭代次数
   const DROP_MS   = 360;     // 两次投放的最小间隔
