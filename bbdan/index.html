@@ -135,9 +135,14 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     life = 0; running = false; gameOver = true; updateUi();
   }
 
-  function step(dt) {
-    paddle.x += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 430 * dt;
+  function updatePaddle(dt) {
+    const left = keys.ArrowLeft || keys.KeyA;
+    const right = keys.ArrowRight || keys.KeyD;
+    paddle.x += (right - left) * 430 * dt;
     paddle.x = Math.max(paddle.w / 2, Math.min(W - paddle.w / 2, paddle.x));
+  }
+
+  function step(dt) {
     dropTimer += dt;
     const dropInterval = Math.max(3.5, 11 - (count - 1) * 0.55);
     if (dropTimer >= dropInterval) { dropTimer -= dropInterval; moveBricksDown(); }
@@ -256,6 +261,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
   let last = 0;
   function loop(time) {
     const dt = Math.min(.033, (time - last) / 1000 || 0); last = time;
+    updatePaddle(dt);
     if (running) step(dt); draw(); requestAnimationFrame(loop);
   }
 
@@ -265,8 +271,9 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     else if (event.key === 'ArrowUp') changeSpeed(20);
     else if (event.key === 'ArrowDown') changeSpeed(-20);
     keys[event.key] = true;
+    keys[event.code] = true;
   });
-  addEventListener('keyup', event => { keys[event.key] = false; });
+  addEventListener('keyup', event => { keys[event.key] = false; keys[event.code] = false; });
   resetBtn.onclick = reset; addEventListener('resize', resize);
   resize(); reset(); requestAnimationFrame(loop);
 })();
