@@ -157,12 +157,12 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
         ball.y += ball.vy * slice;
         ball.hitCooldown = Math.max(0, ball.hitCooldown - slice);
         bounceWalls(ball);
-        if (ball.vy > 0 && ball.y + ball.r >= H - 45 && ball.y + ball.r <= H - 20 &&
+        if (ball.vy > 0 && previousY + ball.r <= H - 30 && ball.y + ball.r >= H - 30 &&
             ball.x > paddle.x - paddle.w / 2 && ball.x < paddle.x + paddle.w / 2) {
           const offset = (ball.x - paddle.x) / (paddle.w / 2);
           ball.vx = offset * ballSpeed * 1.15;
           ball.vy = -Math.abs(ballSpeed);
-          ball.y = H - 45 - ball.r;
+          ball.y = H - 30 - ball.r;
         }
         for (const brick of bricks.slice()) {
           if (ball.hitCooldown > 0 || ball.x + ball.r <= brick.x || ball.x - ball.r >= brick.x + brick.w ||
