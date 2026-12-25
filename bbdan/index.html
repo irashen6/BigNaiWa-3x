@@ -46,7 +46,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
   const resetBtn = document.querySelector('#reset');
   const brickColor = '#69c7df';
   let W = 0, H = 0, dpr = 1;
-  let score = 0, count = 1, lastFactor = 1, life = 3, ballSpeed = 280, destroyed = 0;
+  let score = 0, count = 1, lastFactor = 1, life = 3, ballSpeed = 280, destroyed = 0, hitCount = 0;
   let running = false, gameOver = false, dropTimer = 0;
   const paddle = {x: 0, w: 88, h: 10};
   let balls = [], bricks = [], drops = [], particles = [];
@@ -63,12 +63,12 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
 
   function columns() { return Math.max(8, Math.floor(W / 43)); }
 
-  function addRow(y, seed) {
+  function addRow(y, seed, opening = false) {
     const n = columns(), gap = 4, width = (W - 20 - gap * (n - 1)) / n;
-    const rowHp = Math.min(12, 2 + Math.floor(count / 2));
+    const rowHp = Math.min(16, 4 + Math.floor(count / 2));
     for (let i = 0; i < n; i += 1) {
       // 留出少量空格，形成经典的整齐砖块阵列
-      if ((i + seed) % 7 === 0) continue;
+      if ((i + seed) % 7 === 0 || (opening && Math.abs(i - Math.floor(n / 2)) <= 1)) continue;
       bricks.push({x: 10 + i * (width + gap), y, w: width, h: 22, hp: rowHp + ((i + seed) % 4)});
     }
   }
@@ -78,10 +78,10 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
   }
 
   function reset() {
-    score = 0; count = 1; lastFactor = 1; life = 3; ballSpeed = 280; destroyed = 0;
+    score = 0; count = 1; lastFactor = 1; life = 3; ballSpeed = 280; destroyed = 0; hitCount = 0;
     running = false; gameOver = false; dropTimer = 0;
     balls = []; bricks = []; drops = []; particles = [];
-    addRow(28, 1); addRow(55, 3); addRow(82, 5);
+    addRow(28, 1, true); addRow(55, 3, true); addRow(82, 5, true);
     balls.push(newBall(W / 2, H * 0.72, 1));
     updateUi();
   }
@@ -156,14 +156,15 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
           else { ball.x = brick.x + brick.w + ball.r; ball.vx = Math.abs(ball.vx); }
           ball.hitCooldown = 0.09;
           brick.hp -= 1;
+          hitCount += 1;
           score += 1;
+          if (hitCount % 6 === 0) {
+            const rewardType = hitCount % 12 === 0 ? 'multi' : 'ball';
+            const rewardFactor = hitCount % 24 === 0 ? 4 : 2;
+            spawnDrop(brick.x + brick.w / 2, brick.y + brick.h / 2, rewardType, rewardFactor);
+          }
           if (brick.hp <= 0) {
             score += 4; destroyed += 1; burst(brick.x + brick.w / 2, brick.y + brick.h / 2);
-            if (destroyed % 3 === 0) {
-              const rewardType = destroyed % 6 === 0 ? 'multi' : 'ball';
-              const rewardFactor = destroyed % 12 === 0 ? 4 : 2;
-              spawnDrop(brick.x + brick.w / 2, brick.y + brick.h / 2, rewardType, rewardFactor);
-            }
             bricks.splice(bricks.indexOf(brick), 1);
           }
           updateUi();
