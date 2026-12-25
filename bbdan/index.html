@@ -62,15 +62,15 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     paddle.x = W / 2;
   }
 
-  function columns() { return Math.max(8, Math.floor(W / 43)); }
+  function columns() { return Math.max(16, Math.floor(W / 30)); }
 
   function addRow(y, seed, opening = false) {
-    const n = columns(), gap = 2, width = (W - 20 - gap * (n - 1)) / n / 5;
+    const n = columns(), gap = 2, cellWidth = (W - 20 - gap * (n - 1)) / n, width = cellWidth * .7;
     const rowHp = Math.min(16, 4 + Math.floor(count / 2));
     for (let i = 0; i < n; i += 1) {
       // 留出少量空格，形成经典的整齐砖块阵列
       if ((i + seed) % 7 === 0 || (opening && Math.abs(i - Math.floor(n / 2)) <= 1)) continue;
-      bricks.push({x: 10 + i * ((W - 20 - gap * (n - 1)) / n + gap), y, w: width, h: 5, hp: rowHp + ((i + seed) % 4)});
+      bricks.push({x: 10 + i * (cellWidth + gap), y, w: width, h: 8, hp: rowHp + ((i + seed) % 4)});
     }
   }
 
@@ -82,7 +82,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     score = 0; count = 1; lastFactor = 1; life = 3; ballSpeed = 280; destroyed = 0; hitCount = 0;
     running = false; gameOver = false; dropTimer = 0;
     balls = []; bricks = []; drops = []; particles = []; launchPoint = {x: W / 2, y: H * 0.72};
-    addRow(28, 1, true); addRow(40, 3, true); addRow(52, 5, true);
+    addRow(28, 1, true); addRow(42, 3, true); addRow(56, 5, true);
     balls.push(newBall(launchPoint.x, launchPoint.y, 1));
     updateUi();
   }
@@ -111,7 +111,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
   }
 
   function moveBricksDown() {
-    const rowHeight = 9;
+    const rowHeight = 11;
     for (const brick of bricks) brick.y += rowHeight;
     addRow(10, Math.floor(Math.random() * 7));
     for (const ball of balls) {
@@ -219,7 +219,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     drops = drops.filter(drop => drop.y < H + 40);
     for (const particle of particles) { particle.x += particle.vx * dt; particle.y += particle.vy * dt; particle.life -= dt; }
     particles = particles.filter(particle => particle.life > 0);
-    if (!bricks.length) { addRow(28, Math.floor(Math.random() * 7)); addRow(40, 2); }
+    if (!bricks.length) { addRow(28, Math.floor(Math.random() * 7)); addRow(42, 2); }
   }
 
   function draw() {
