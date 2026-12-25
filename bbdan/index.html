@@ -99,7 +99,10 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     for (let i = 0; i < 7; i += 1) particles.push({x, y, vx: (Math.random() - .5) * 130, vy: (Math.random() - .5) * 130, life: .4});
   }
 
-  function spawnDrop(x, y, type) { drops.push({x, y, type, vy: 70}); }
+  function spawnDrop(x, y, type) {
+    const factor = type === 'multi' ? Math.min(64, mult * 2) : 0;
+    drops.push({x, y, type, factor, vy: 70});
+  }
 
   function bounceWalls(ball) {
     if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
@@ -139,7 +142,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
           ball.vy *= -1; brick.hp -= 1; score += mult;
           if (brick.hp <= 0) {
             score += 4 * mult; destroyed += 1; burst(brick.x + brick.w / 2, brick.y + brick.h / 2);
-            if (destroyed % 4 === 0) spawnDrop(brick.x + brick.w / 2, brick.y + brick.h / 2, destroyed % 8 === 0 ? 'multi' : 'ball');
+            if (destroyed % 3 === 0) spawnDrop(brick.x + brick.w / 2, brick.y + brick.h / 2, destroyed % 6 === 0 ? 'multi' : 'ball');
             bricks.splice(bricks.indexOf(brick), 1);
           }
           updateUi(); break;
@@ -158,7 +161,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
       drop.y += drop.vy * dt;
       if (drop.y > H - 60 && drop.y < H - 24 && Math.abs(drop.x - paddle.x) < paddle.w / 2 + 12) {
         if (drop.type === 'ball') { count += 1; balls.push(newBall(paddle.x, H - 55, Math.random() < .5 ? -1 : 1)); }
-        else mult = Math.min(64, mult * 2);
+        else mult = drop.factor;
         drop.y = H + 100; updateUi();
       }
     }
@@ -178,7 +181,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     }
     for (const drop of drops) {
       ctx.strokeStyle = '#b9f1ff'; ctx.strokeRect(drop.x - 10, drop.y - 10, 20, 20);
-      ctx.fillStyle = '#b9f1ff'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText(drop.type === 'ball' ? '+1' : '×2', drop.x, drop.y + 4);
+      ctx.fillStyle = '#b9f1ff'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText(drop.type === 'ball' ? '+1' : '×' + drop.factor, drop.x, drop.y + 4);
     }
     for (const ball of balls) { ctx.fillStyle = '#fff'; ctx.fillRect(ball.x - ball.r, ball.y - ball.r, ball.r * 2, ball.r * 2); }
     for (const particle of particles) { ctx.globalAlpha = Math.max(0, particle.life * 2); ctx.fillStyle = brickColor; ctx.fillRect(particle.x, particle.y, 3, 3); }
