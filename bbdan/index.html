@@ -68,8 +68,11 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     const n = columns(), gap = 0, cellWidth = (W - 20) / n, width = cellWidth;
     const rowHp = Math.min(16, 4 + Math.floor(count / 2));
     for (let i = 0; i < n; i += 1) {
-      // 留出少量空格，形成经典的整齐砖块阵列
-      if (opening && Math.abs(i - Math.floor(n / 2)) <= 1) continue;
+      // 按四格小组制造疏密变化，形成连续砖块区和空区
+      const group = Math.floor(i / 4);
+      const local = i % 4;
+      const sparseGroup = (group + seed) % 5 === 1 || (group + seed) % 5 === 3;
+      if (sparseGroup && (local >= 2 || ((group + seed) % 5 === 1 && local === 0))) continue;
       bricks.push({x: 10 + i * cellWidth, y, w: width, h: 14, hp: rowHp + ((i + seed) % 4)});
     }
   }
