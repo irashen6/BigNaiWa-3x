@@ -1,5 +1,221 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BB弹打砖块</title><style>
-:root{font-family:monospace;color:#dce7ff;background:#101827}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101827}.app{width:min(900px,96vw);display:grid;grid-template-columns:1fr 170px;gap:12px}.stage{height:min(88vh,760px);min-height:520px;border:2px solid #4b6281;background:#182438;position:relative}canvas{display:block;width:100%;height:100%;touch-action:none}.panel{border:2px solid #4b6281;padding:14px;background:#141f31;align-self:start}.title{color:#8ed7ff;font-size:21px;font-weight:bold;margin-bottom:14px}.stat{border-bottom:1px solid #334762;padding:9px 0}.small{color:#8498b7;font-size:11px}.big{display:block;color:#fff;font-size:22px;margin-top:3px}.tip{color:#8fa5c6;font-size:11px;line-height:1.7;margin-top:15px}button{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;background:#233755;color:#dce7ff;font:inherit;cursor:pointer}button:hover{background:#2c4770}@media(max-width:650px){.app{grid-template-columns:1fr}.panel{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.title,.tip{display:none}.stat{border:0}.panel button{margin:0}}
-</style></head><body><main class="app"><section class="stage"><canvas id="game" aria-label="BB弹自动接球打砖块"></canvas></section><aside class="panel"><div class="title">BB弹<br>打砖块</div><div class="stat"><span class="small">分数</span><span class="big" id="score">0</span></div><div class="stat"><span class="small">BB弹</span><span class="big" id="count">1</span></div><div class="stat"><span class="small">倍率</span><span class="big" id="multi">×1</span></div><div class="stat"><span class="small">生命</span><span class="big" id="life">3</span></div><button id="reset">重开</button><button id="sound">音效开</button><p class="tip">左右移动底部挡板接球<br>球会自动飞行和反弹<br>接住掉落的 +球 / ×倍<br>漏球会失去生命</p></aside></main><script>
-(()=>{const c=document.querySelector('#game'),ctx=c.getContext('2d'),scoreEl=document.querySelector('#score'),countEl=document.querySelector('#count'),multiEl=document.querySelector('#multi'),lifeEl=document.querySelector('#life');let W,H,dpr=1,score=0,count=1,mult=1,life=3,muted=false,paddle={x:0,w:84,h:10},balls=[],bricks=[],drops=[],particles=[],keys={};const colors=['#6ec8ff','#7de2ba','#ffcf68','#ff8aa0','#b39aff'];const resize=()=>{const r=c.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,2);c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);paddle.x=W/2};const cols=()=>Math.max(8,Math.floor(W/43));function addRow(y){const n=cols(),gap=4,w=(W-20-gap*(n-1))/n;for(let i=0;i<n;i++)if(Math.random()<.9)bricks.push({x:10+i*(w+gap),y,w,h:23,hp:1+Math.floor(Math.random()*3),color:colors[(i+Math.floor(y/30))%colors.length]})}function reset(){score=0;count=1;mult=1;life=3;balls=[];bricks=[];drops=[];particles=[];addRow(28);addRow(57);addRow(86);balls.push({x:W/2,y:H*.7,vx:210,vy:-280,r:5});updateUi()}function updateUi(){scoreEl.textContent=score;countEl.textContent=count;multiEl.textContent='×'+mult;lifeEl.textContent=life}function burst(x,y,col){for(let i=0;i<8;i++)particles.push({x,y,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,life:.45,col})}function power(x,y,type){drops.push({x,y,y0:y,vy:75,type})}function reflectBall(b){if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)}if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx)}if(b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy)}}function step(dt){paddle.x+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*420*dt;paddle.x=Math.max(paddle.w/2,Math.min(W-paddle.w/2,paddle.x));for(const b of balls){b.x+=b.vx*dt;b.y+=b.vy*dt;reflectBall(b);if(b.vy>0&&b.y+b.r>=H-45&&b.y+b.r<=H-20&&b.x>paddle.x-paddle.w/2&&b.x<paddle.x+paddle.w/2){const offset=(b.x-paddle.x)/(paddle.w/2);b.vx=offset*300;b.vy=-Math.abs(b.vy)}for(const q of bricks.slice()){if(b.x+b.r>q.x&&b.x-b.r<q.x+q.w&&b.y+b.r>q.y&&b.y-b.r<q.y+q.h){b.vy*=-1;q.hp--;score+=mult;if(q.hp<=0){score+=5*mult;burst(q.x+q.w/2,q.y+q.h/2,q.color);if(Math.random()<.14)power(q.x+q.w/2,q.y+q.h/2,'ball');if(Math.random()<.1)power(q.x+q.w/2,q.y+q.h/2,'multi');bricks.splice(bricks.indexOf(q),1)}break}}}balls=balls.filter(b=>{if(b.y>H+20){life--;updateUi();return false}return true});if(!balls.length&&life>0)balls.push({x:paddle.x,y:H-55,vx:210*(Math.random()<.5?-1:1),vy:-280,r:5});for(const d of drops){d.y+=d.vy*dt;if(d.y>H-60&&d.y<H-25&&Math.abs(d.x-paddle.x)<paddle.w/2+12){if(d.type==='ball'){count++;balls.push({x:paddle.x,y:H-55,vx:210*(Math.random()<.5?-1:1),vy:-280,r:5})}else mult=Math.min(9,mult+1);d.y=H+100;updateUi()}}drops=drops.filter(d=>d.y<H+40);for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);if(!bricks.length){addRow(28);addRow(57);for(const q of bricks)q.hp++}if(life<=0){alert('游戏结束  分数：'+score);reset()}}function draw(){ctx.fillStyle='#182438';ctx.fillRect(0,0,W,H);ctx.fillStyle='#243650';ctx.fillRect(0,H-42,W,1);for(const q of bricks){ctx.fillStyle=q.color;ctx.fillRect(q.x,q.y,q.w,q.h);ctx.fillStyle='#142033';ctx.font='12px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.hp,q.x+q.w/2,q.y+q.h/2)}for(const d of drops){ctx.strokeStyle=d.type==='ball'?'#7fe1ff':'#ffe27c';ctx.strokeRect(d.x-11,d.y-11,22,22);ctx.fillStyle=d.type==='ball'?'#7fe1ff':'#ffe27c';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText(d.type==='ball'?'+1':'×2',d.x,d.y+4)}for(const b of balls){ctx.fillStyle='#fff';ctx.fillRect(b.x-b.r,b.y-b.r,b.r*2,b.r*2)}for(const p of particles){ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.col;ctx.fillRect(p.x,p.y,3,3)}ctx.globalAlpha=1;ctx.fillStyle='#91b7e8';ctx.fillRect(paddle.x-paddle.w/2,H-30,paddle.w,paddle.h);ctx.fillStyle='#fff';ctx.font='11px monospace';ctx.textAlign='center';ctx.fillText('←  →',paddle.x,H-12)}let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;step(dt);draw();requestAnimationFrame(loop)}addEventListener('keydown',e=>{keys[e.key]=true});addEventListener('keyup',e=>{keys[e.key]=false});c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();paddle.x=e.clientX-r.left});document.querySelector('#reset').onclick=reset;document.querySelector('#sound').onclick=e=>{muted=!muted;e.target.textContent=muted?'音效关':'音效开'};addEventListener('resize',resize);resize();reset();requestAnimationFrame(loop)})();
-</script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BB弹打砖块</title>
+<style>
+:root{font-family:monospace;color:#dce7ff;background:#101827}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101827}
+.app{width:min(900px,96vw);display:grid;grid-template-columns:1fr 170px;gap:12px}
+.stage{height:min(88vh,760px);min-height:520px;border:2px solid #4b6281;background:#182438;position:relative}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.panel{border:2px solid #4b6281;padding:14px;background:#141f31;align-self:start}
+.title{color:#8ed7ff;font-size:21px;font-weight:bold;margin-bottom:14px}.stat{border-bottom:1px solid #334762;padding:8px 0}
+.small{color:#8498b7;font-size:11px}.big{display:block;color:#fff;font-size:21px;margin-top:3px}
+.tip{color:#8fa5c6;font-size:11px;line-height:1.75;margin-top:15px}
+button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;background:#233755;color:#dce7ff;font:inherit;cursor:pointer}.status{margin-top:9px;border:1px solid #3f5878;color:#9db5d3;text-align:center;font-size:11px;line-height:1.35}button:hover{background:#2c4770}
+@media(max-width:650px){.app{grid-template-columns:1fr}.panel{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.title,.tip{display:none}.stat{border:0}.panel button{margin:0}}
+</style>
+</head>
+<body>
+<main class="app">
+<section class="stage"><canvas id="game" aria-label="BB弹自动接球打砖块"></canvas></section>
+<aside class="panel">
+<div class="title">BB弹<br>打砖块</div>
+<div class="stat"><span class="small">分数</span><span class="big" id="score">0</span></div>
+<div class="stat"><span class="small">BB弹</span><span class="big" id="count">1</span></div>
+<div class="stat"><span class="small">速度</span><span class="big" id="speed">280</span></div>
+<div class="stat"><span class="small">生命</span><span class="big" id="life">3</span></div>
+<div class="status" id="start">暂停中 · 空格开始</div>
+<button id="reset">重开</button>
+<p class="tip">← → 移动挡板<br>空格开始或暂停<br>＋ / － 调整弹珠速度<br>砖块每 10 秒整体下移</p>
+</aside>
+</main>
+<script>
+(() => {
+  const canvas = document.querySelector('#game');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.querySelector('#score');
+  const countEl = document.querySelector('#count');
+  const speedEl = document.querySelector('#speed');
+  const lifeEl = document.querySelector('#life');
+  const startBtn = document.querySelector('#start');
+  const resetBtn = document.querySelector('#reset');
+  const brickColor = '#69c7df';
+  let W = 0, H = 0, dpr = 1;
+  let score = 0, count = 1, life = 3, ballSpeed = 280;
+  let running = false, gameOver = false, dropTimer = 0;
+  const paddle = {x: 0, w: 88, h: 10};
+  let balls = [], bricks = [], drops = [], particles = [];
+  const keys = {};
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    W = rect.width; H = rect.height;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paddle.x = W / 2;
+  }
+
+  function columns() { return Math.max(8, Math.floor(W / 43)); }
+
+  function addRow(y, seed) {
+    const n = columns(), gap = 4, width = (W - 20 - gap * (n - 1)) / n;
+    for (let i = 0; i < n; i += 1) {
+      // 留出少量空格，形成经典的整齐砖块阵列
+      if ((i + seed) % 7 === 0) continue;
+      bricks.push({x: 10 + i * (width + gap), y, w: width, h: 22, hp: 1 + ((i + seed) % 3)});
+    }
+  }
+
+  function newBall(x, y, direction = 1) {
+    return {x, y, vx: direction * ballSpeed * 0.72, vy: -ballSpeed, r: 5};
+  }
+
+  function reset() {
+    score = 0; count = 1; life = 3; ballSpeed = 280;
+    running = false; gameOver = false; dropTimer = 0;
+    balls = []; bricks = []; drops = []; particles = [];
+    addRow(28, 1); addRow(55, 3); addRow(82, 5);
+    balls.push(newBall(W / 2, H * 0.72, 1));
+    updateUi();
+  }
+
+  function updateUi() {
+    scoreEl.textContent = score;
+    countEl.textContent = count;
+    speedEl.textContent = ballSpeed;
+    lifeEl.textContent = life;
+    startBtn.textContent = running ? '进行中 · 空格暂停' : (gameOver ? '结束 · 空格重开' : '暂停中 · 空格开始');
+  }
+
+  function burst(x, y) {
+    for (let i = 0; i < 7; i += 1) particles.push({x, y, vx: (Math.random() - .5) * 130, vy: (Math.random() - .5) * 130, life: .4});
+  }
+
+  function spawnDrop(x, y, type) { drops.push({x, y, type, vy: 70}); }
+
+  function bounceWalls(ball) {
+    if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
+    if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); }
+    if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
+  }
+
+  function moveBricksDown() {
+    const rowHeight = 27;
+    for (const brick of bricks) brick.y += rowHeight;
+    addRow(10, Math.floor(Math.random() * 7));
+    if (bricks.some(brick => brick.y + brick.h >= H - 50)) loseGame();
+  }
+
+  function loseGame() {
+    life = 0; running = false; gameOver = true; updateUi();
+  }
+
+  function step(dt) {
+    paddle.x += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 430 * dt;
+    paddle.x = Math.max(paddle.w / 2, Math.min(W - paddle.w / 2, paddle.x));
+    dropTimer += dt;
+    if (dropTimer >= 10) { dropTimer -= 10; moveBricksDown(); }
+
+    for (const ball of balls) {
+      ball.x += ball.vx * dt; ball.y += ball.vy * dt; bounceWalls(ball);
+      if (ball.vy > 0 && ball.y + ball.r >= H - 45 && ball.y + ball.r <= H - 20 &&
+          ball.x > paddle.x - paddle.w / 2 && ball.x < paddle.x + paddle.w / 2) {
+        const offset = (ball.x - paddle.x) / (paddle.w / 2);
+        ball.vx = offset * ballSpeed * 1.15;
+        ball.vy = -Math.abs(ballSpeed);
+      }
+      for (const brick of bricks.slice()) {
+        if (ball.x + ball.r > brick.x && ball.x - ball.r < brick.x + brick.w &&
+            ball.y + ball.r > brick.y && ball.y - ball.r < brick.y + brick.h) {
+          ball.vy *= -1; brick.hp -= 1; score += 1;
+          if (brick.hp <= 0) {
+            score += 4; burst(brick.x + brick.w / 2, brick.y + brick.h / 2);
+            if (Math.random() < .13) spawnDrop(brick.x + brick.w / 2, brick.y + brick.h / 2, 'ball');
+            bricks.splice(bricks.indexOf(brick), 1);
+          }
+          updateUi(); break;
+        }
+      }
+    }
+
+    balls = balls.filter(ball => ball.y <= H + 20);
+    if (!balls.length) {
+      life -= 1; updateUi();
+      if (life <= 0) { loseGame(); return; }
+      balls.push(newBall(paddle.x, H - 55, Math.random() < .5 ? -1 : 1));
+    }
+
+    for (const drop of drops) {
+      drop.y += drop.vy * dt;
+      if (drop.y > H - 60 && drop.y < H - 24 && Math.abs(drop.x - paddle.x) < paddle.w / 2 + 12) {
+        if (drop.type === 'ball') { count += 1; balls.push(newBall(paddle.x, H - 55, Math.random() < .5 ? -1 : 1)); }
+        drop.y = H + 100; updateUi();
+      }
+    }
+    drops = drops.filter(drop => drop.y < H + 40);
+    for (const particle of particles) { particle.x += particle.vx * dt; particle.y += particle.vy * dt; particle.life -= dt; }
+    particles = particles.filter(particle => particle.life > 0);
+    if (!bricks.length) { addRow(28, Math.floor(Math.random() * 7)); addRow(55, 2); }
+  }
+
+  function draw() {
+    ctx.fillStyle = '#182438'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#243650'; ctx.fillRect(0, H - 42, W, 1);
+    for (const brick of bricks) {
+      ctx.fillStyle = brickColor; ctx.fillRect(brick.x, brick.y, brick.w, brick.h);
+      ctx.fillStyle = '#163348'; ctx.font = '12px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(brick.hp, brick.x + brick.w / 2, brick.y + brick.h / 2);
+    }
+    for (const drop of drops) {
+      ctx.strokeStyle = '#b9f1ff'; ctx.strokeRect(drop.x - 10, drop.y - 10, 20, 20);
+      ctx.fillStyle = '#b9f1ff'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('+1', drop.x, drop.y + 4);
+    }
+    for (const ball of balls) { ctx.fillStyle = '#fff'; ctx.fillRect(ball.x - ball.r, ball.y - ball.r, ball.r * 2, ball.r * 2); }
+    for (const particle of particles) { ctx.globalAlpha = Math.max(0, particle.life * 2); ctx.fillStyle = brickColor; ctx.fillRect(particle.x, particle.y, 3, 3); }
+    ctx.globalAlpha = 1; ctx.fillStyle = '#91b7e8'; ctx.fillRect(paddle.x - paddle.w / 2, H - 30, paddle.w, paddle.h);
+    ctx.fillStyle = '#fff'; ctx.font = '11px monospace'; ctx.textAlign = 'center'; ctx.fillText('←  →', paddle.x, H - 12);
+    if (!running) {
+      ctx.fillStyle = 'rgba(10,18,31,.72)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#dce7ff'; ctx.font = '16px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(gameOver ? '游戏结束，按空格重开' : '按空格开始', W / 2, H / 2);
+    }
+  }
+
+  function changeSpeed(delta) {
+    const next = Math.max(120, Math.min(700, ballSpeed + delta));
+    const ratio = next / ballSpeed;
+    ballSpeed = next;
+    for (const ball of balls) { ball.vx *= ratio; ball.vy *= ratio; }
+    updateUi();
+  }
+
+  function toggleStart() {
+    if (gameOver) { reset(); running = true; }
+    else running = !running;
+    updateUi();
+  }
+
+  let last = 0;
+  function loop(time) {
+    const dt = Math.min(.033, (time - last) / 1000 || 0); last = time;
+    if (running) step(dt); draw(); requestAnimationFrame(loop);
+  }
+
+  addEventListener('keydown', event => {
+    if (['ArrowLeft', 'ArrowRight', ' ', '+', '=', '-', '_'].includes(event.key)) event.preventDefault();
+    if (event.key === ' ') toggleStart();
+    else if (event.key === '+' || event.key === '=') changeSpeed(20);
+    else if (event.key === '-' || event.key === '_') changeSpeed(-20);
+    keys[event.key] = true;
+  });
+  addEventListener('keyup', event => { keys[event.key] = false; });
+  resetBtn.onclick = reset; addEventListener('resize', resize);
+  resize(); reset(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
