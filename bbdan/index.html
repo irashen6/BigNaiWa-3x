@@ -78,7 +78,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
   }
 
   function newBall(x, y, direction = 1) {
-    return {x, y, vx: direction * ballSpeed * 0.72, vy: -ballSpeed, r: 5, hitCooldown: 0};
+    return {x, y, vx: direction * ballSpeed * 0.72, vy: -ballSpeed, r: 5, hitCooldown: 0, lastBrick: null};
   }
 
   function reset() {
@@ -130,6 +130,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
           ball.vy = Math.abs(ball.vy);
         }
         ball.hitCooldown = 0.12;
+        ball.lastBrick = null;
       }
     }
     if (bricks.some(brick => brick.y + brick.h >= H - 50)) loseGame();
@@ -169,7 +170,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
           ball.y = H - 58 - ball.r;
         }
         for (const brick of bricks.slice()) {
-          if (ball.hitCooldown > 0 || ball.x + ball.r <= brick.x || ball.x - ball.r >= brick.x + brick.w ||
+          if ((ball.hitCooldown > 0 && ball.lastBrick === brick) || ball.x + ball.r <= brick.x || ball.x - ball.r >= brick.x + brick.w ||
               ball.y + ball.r <= brick.y || ball.y - ball.r >= brick.y + brick.h) continue;
           const enteredFromTop = previousY + ball.r <= brick.y;
           const enteredFromBottom = previousY - ball.r >= brick.y + brick.h;
@@ -179,6 +180,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
           else if (enteredFromLeft) { ball.x = brick.x - ball.r; ball.vx = -Math.abs(ball.vx); }
           else { ball.x = brick.x + brick.w + ball.r; ball.vx = Math.abs(ball.vx); }
           ball.hitCooldown = 0.09;
+          ball.lastBrick = brick;
           brick.hp -= 1;
           hitCount += 1;
           score += 1;
