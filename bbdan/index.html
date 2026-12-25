@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BB弹解压游戏</title>
+  <style>
+    :root{font-family:Inter,"PingFang SC",system-ui,sans-serif;color:#26314a;background:#eaf4ff}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 20% 10%,#fff 0 14%,transparent 36%),linear-gradient(135deg,#dff4ff,#f7eaff);overflow:hidden}
+    .app{width:min(1120px,94vw);display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:stretch}
+    .stage{position:relative;min-height:680px;height:min(78vh,760px);border:8px solid rgba(255,255,255,.72);border-radius:30px;overflow:hidden;box-shadow:0 24px 60px #7691b447;background:#bfe8ff}
+    canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+    .panel{padding:25px 20px;border-radius:26px;background:#fffffff0;box-shadow:0 24px 60px #7691b438}
+    h1{margin:0;color:#536ee9;font-size:28px}.sub{margin:6px 0 24px;color:#71809b;font-size:13px}
+    .score{display:flex;gap:10px;margin-bottom:20px}.card{flex:1;padding:13px;border-radius:16px;background:#f4f7ff}.label{display:block;font-size:12px;color:#8190a9}.value{display:block;margin-top:3px;font-size:25px;font-weight:800;color:#273458}
+    button{width:100%;border:0;border-radius:13px;padding:12px 14px;margin-top:10px;background:#536ee9;color:white;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 7px 16px #536ee936}button.secondary{background:#eef2ff;color:#536ee9}button:active{transform:translateY(1px)}
+    .hint{margin:22px 0 0;padding:14px;border-radius:16px;background:#f8faff;color:#71809b;font-size:13px;line-height:1.7}.tip{margin-top:20px;color:#96a2b7;font-size:12px;line-height:1.6}
+    @media(max-width:760px){.app{grid-template-columns:1fr}.stage{height:66vh;min-height:440px}.panel{padding:18px}.hint,.tip{display:none}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="stage"><canvas id="game" aria-label="BB弹解压游戏区域"></canvas></section>
+    <aside class="panel">
+      <h1>BB弹解压</h1><p class="sub">瞄准、发射，把泡泡一颗颗打爆</p>
+      <div class="score"><div class="card"><span class="label">分数</span><span class="value" id="score">0</span></div><div class="card"><span class="label">连击</span><span class="value" id="combo">0</span></div></div>
+      <button id="reset">重新开始</button><button class="secondary" id="sound">🔊 音效开</button>
+      <div class="hint">移动鼠标或手指瞄准<br>点击或松手发射 BB 弹<br>击中泡泡会产生彩色粒子</div>
+      <p class="tip">这是一个纯静态 HTML 游戏，双击本目录里的 index.html 就能打开。</p>
+    </aside>
+  </main>
+  <script>
+  (()=>{
+    const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),scoreEl=document.querySelector('#score'),comboEl=document.querySelector('#combo');
+    const resetBtn=document.querySelector('#reset'),soundBtn=document.querySelector('#sound'); let dpr=1,W=0,H=0,last=0,aim=0,score=0,combo=0,muted=false,spawnClock=0,shotClock=0;
+    let balls=[],targets=[],particles=[]; const colors=['#ff6f91','#ffd166','#62d8c5','#7c9cff','#c58aff','#ff9f68'];
+    const resize=()=>{const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);aim={x:W/2,y:H*.72}};
+    const rand=(a,b)=>a+Math.random()*(b-a); const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    function makeTarget(){const r=rand(22,40);targets.push({x:rand(r,W-r),y:rand(55,H*.55),r,vy:rand(12,28),vx:rand(-18,18),color:colors[Math.floor(Math.random()*colors.length)],phase:rand(0,6.28)});}
+    function burst(x,y,color){for(let i=0;i<18;i++)particles.push({x,y,vx:rand(-180,180),vy:rand(-180,40),life:rand(.35,.8),color});}
+    function fire(){if(shotClock>0)return;shotClock=.13;const a=Math.atan2(aim.y-H*.86,aim.x-W/2),speed=850;balls.push({x:W/2,y:H*.86,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:6}); if(!muted){const A=window.AudioContext||window.webkitAudioContext;if(A){const ac=new A(),o=ac.createOscillator(),g=ac.createGain();o.frequency.value=180;g.gain.value=.035;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.06)}}}
+    function reset(){score=0;combo=0;balls=[];targets=[];particles=[];for(let i=0;i<10;i++)makeTarget();scoreEl.textContent=0;comboEl.textContent=0;}
+    function update(dt){shotClock=Math.max(0,shotClock-dt);spawnClock+=dt;if(spawnClock>1.2&&targets.length<16){spawnClock=0;makeTarget()}for(const t of targets){t.x+=t.vx*dt;t.y+=t.vy*dt+Math.sin(performance.now()/700+t.phase)*.12;if(t.x<t.r||t.x>W-t.r)t.vx*=-1;if(t.y<t.r+25||t.y>H*.64)t.vy*=-1}for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<0||b.x>W||b.y<0){balls.splice(i,1);continue}for(let j=targets.length-1;j>=0;j--){const t=targets[j];if(dist(b,t)<b.r+t.r){burst(t.x,t.y,t.color);targets.splice(j,1);balls.splice(i,1);combo++;score+=10+combo*2;scoreEl.textContent=score;comboEl.textContent=combo;break}}}for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=380*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1)}}
+    function draw(){ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#bcecff');g.addColorStop(1,'#d9c7ff');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<12;i++){ctx.beginPath();ctx.arc((i*173+40)%W,70+(i%4)*120,rand(2,5),0,7);ctx.fill()}for(const t of targets){ctx.save();ctx.translate(t.x,t.y);ctx.fillStyle=t.color;ctx.shadowColor=t.color;ctx.shadowBlur=18;ctx.beginPath();ctx.arc(0,0,t.r,0,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.arc(-t.r*.3,-t.r*.3,t.r*.18,0,7);ctx.fill();ctx.restore()}for(const b of balls){ctx.fillStyle='#33415f';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill()}for(const p of particles){ctx.globalAlpha=Math.max(0,p.life*1.5);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill()}ctx.globalAlpha=1;ctx.strokeStyle='rgba(51,65,95,.55)';ctx.lineWidth=2;ctx.setLineDash([7,8]);ctx.beginPath();ctx.moveTo(W/2,H*.86);ctx.lineTo(aim.x,aim.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#33415f';ctx.beginPath();ctx.arc(W/2,H*.86,18,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(W/2,H*.86,7,0,7);ctx.fill()}
+    function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+    canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();aim={x:e.clientX-r.left,y:e.clientY-r.top}});canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();aim={x:e.clientX-r.left,y:e.clientY-r.top};fire()});resetBtn.onclick=reset;soundBtn.onclick=()=>{muted=!muted;soundBtn.textContent=muted?'🔇 音效关':'🔊 音效开'};addEventListener('resize',resize);resize();reset();requestAnimationFrame(loop);
+  })();
+  </script>
+</body></html>
