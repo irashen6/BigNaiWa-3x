@@ -82,7 +82,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     score = 0; count = 1; lastFactor = 1; life = 3; ballSpeed = 280; destroyed = 0; hitCount = 0;
     running = false; gameOver = false; dropTimer = 0;
     balls = []; bricks = []; drops = []; particles = []; launchPoint = {x: W / 2, y: H * 0.72};
-    addRow(28, 1, true); addRow(42, 3, true); addRow(56, 5, true);
+    addRow(28, 1); addRow(42, 3); addRow(56, 5);
     balls.push(newBall(launchPoint.x, launchPoint.y, 1));
     updateUi();
   }
