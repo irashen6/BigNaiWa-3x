@@ -62,15 +62,15 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     paddle.x = W / 2;
   }
 
-  function columns() { return Math.max(16, Math.floor(W / 30)); }
+  function columns() { return Math.max(18, Math.floor(W / 24)); }
 
   function addRow(y, seed, opening = false) {
-    const n = columns(), gap = 2, cellWidth = (W - 20 - gap * (n - 1)) / n, width = cellWidth * .7;
+    const n = columns(), gap = 0, cellWidth = (W - 20) / n, width = cellWidth;
     const rowHp = Math.min(16, 4 + Math.floor(count / 2));
     for (let i = 0; i < n; i += 1) {
       // 留出少量空格，形成经典的整齐砖块阵列
-      if ((i + seed) % 7 === 0 || (opening && Math.abs(i - Math.floor(n / 2)) <= 1)) continue;
-      bricks.push({x: 10 + i * (cellWidth + gap), y, w: width, h: 8, hp: rowHp + ((i + seed) % 4)});
+      if (opening && Math.abs(i - Math.floor(n / 2)) <= 1) continue;
+      bricks.push({x: 10 + i * cellWidth, y, w: width, h: 14, hp: rowHp + ((i + seed) % 4)});
     }
   }
 
@@ -111,7 +111,7 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
   }
 
   function moveBricksDown() {
-    const rowHeight = 11;
+    const rowHeight = 14;
     for (const brick of bricks) brick.y += rowHeight;
     addRow(10, Math.floor(Math.random() * 7));
     for (const ball of balls) {
@@ -226,8 +226,11 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     ctx.fillStyle = '#182438'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#243650'; ctx.fillRect(0, H - 70, W, 1);
     for (const brick of bricks) {
-      ctx.fillStyle = brickColor; ctx.fillRect(brick.x, brick.y, brick.w, brick.h);
-      ctx.fillStyle = '#163348'; ctx.font = '8px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = brickColor;
+      ctx.beginPath();
+      ctx.rect(brick.x, brick.y, brick.w, brick.h);
+      ctx.fill();
+      ctx.fillStyle = '#163348'; ctx.font = '9px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(brick.hp, brick.x + brick.w / 2, brick.y + brick.h / 2);
     }
     for (const drop of drops) {
