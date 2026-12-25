@@ -113,6 +113,21 @@ button,.status{width:100%;padding:9px;margin-top:9px;border:1px solid #6385ad;ba
     const rowHeight = 27;
     for (const brick of bricks) brick.y += rowHeight;
     addRow(10, Math.floor(Math.random() * 7));
+    for (const ball of balls) {
+      for (const brick of bricks) {
+        const overlaps = ball.x + ball.r > brick.x && ball.x - ball.r < brick.x + brick.w &&
+          ball.y + ball.r > brick.y && ball.y - ball.r < brick.y + brick.h;
+        if (!overlaps) continue;
+        if (ball.y < brick.y + brick.h / 2) {
+          ball.y = brick.y - ball.r;
+          ball.vy = -Math.abs(ball.vy);
+        } else {
+          ball.y = brick.y + brick.h + ball.r;
+          ball.vy = Math.abs(ball.vy);
+        }
+        ball.hitCooldown = 0.12;
+      }
+    }
     if (bricks.some(brick => brick.y + brick.h >= H - 50)) loseGame();
   }
 
